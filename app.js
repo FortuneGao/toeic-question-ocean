@@ -34,6 +34,7 @@ const KEYS = {
   audioAccent: "toeicOcean.audioAccent.v1",
   sprint: "toeicOcean.fiveDaySprint.v1",
   mockRecent: "toeicOcean.mockRecent.v1",
+  translationLanguage: "toeicOcean.translationLanguage.v1",
   translationCache: "toeicOcean.translationCache.v1"
 };
 
@@ -757,6 +758,7 @@ const selectionLookupState={
   pos:"",
   source:"",
   question:null,
+  rect:null,
   requestId:0,
   controller:null
 };
@@ -788,9 +790,9 @@ function getTranslationCache(){
   const cache=load(KEYS.translationCache,{});
   return cache&&typeof cache==="object"&&!Array.isArray(cache)?cache:{};
 }
-function cacheTranslation(text,result){
+function cacheTranslation(key,result){
   const cache=getTranslationCache();
-  cache[text.toLowerCase()]={...result,cachedAt:Date.now()};
+  cache[key]={...result,cachedAt:Date.now()};
   const trimmed=Object.fromEntries(
     Object.entries(cache)
       .sort((a,b)=>(b[1]?.cachedAt||0)-(a[1]?.cachedAt||0))
@@ -803,9 +805,9 @@ function decodeTranslationText(value){
   decoder.innerHTML=String(value||"");
   return decoder.value.trim();
 }
-async function translateSelectionText(text,signal){
+async function translateSelectionText(text,language,signal){
   const singleWord=/^[A-Za-z][A-Za-z'-]*$/.test(text);
-  if(singleWord){
+  if(singleWord&&language==="zh-TW"){
     const normalized=normalizeAutoWord(text);
     const key=autoLexiconKey(normalized);
     const info=TOEIC_VOCAB_LEXICON[key];
@@ -813,20 +815,22 @@ async function translateSelectionText(text,signal){
       return { meaning:info.zh, kk:info.kk||"", pos:info.pos||"", source:"題庫單字庫" };
     }
   }
-  const cached=getTranslationCache()[text.toLowerCase()];
+  const cacheKey=language==="zh-TW"?text.toLowerCase():`${language}:${text.toLowerCase()}`;
+  const cached=getTranslationCache()[cacheKey];
   if(cached?.meaning){
     return { meaning:cached.meaning, kk:cached.kk||"", pos:cached.pos||"", source:"翻譯快取" };
   }
   const url=new URL(SELECTION_TRANSLATION_ENDPOINT);
   url.searchParams.set("q",text);
-  url.searchParams.set("langpair","en|zh-TW");
+  url.searchParams.set("langpair",`en|${language}`);
   const response=await fetch(url,{signal,headers:{Accept:"application/json"}});
   if(!response.ok) throw new Error(`Translation request failed: ${response.status}`);
   const payload=await response.json();
+  if(payload?.responseStatus!==200) throw new Error("Translation unavailable");
   const meaning=decodeTranslationText(payload?.responseData?.translatedText);
   if(!meaning||meaning.toLowerCase()===text.toLowerCase()) throw new Error("Translation unavailable");
   const result={meaning,kk:"",pos:"",source:"MyMemory 線上翻譯"};
-  cacheTranslation(text,result);
+  cacheTranslation(cacheKey,result);
   return result;
 }
 function positionSelectionLookup(rect){
@@ -861,7 +865,9 @@ async function openSelectionLookup(text,rect){
   selectionLookupState.controller?.abort();
   const requestId=++selectionLookupState.requestId;
   const controller=new AbortController();
+  const language=$("#selectionLookupLanguage").value;
   selectionLookupState.text=normalized;
+  selectionLookupState.rect=rect;
   selectionLookupState.meaning="";
   selectionLookupState.kk="";
   selectionLookupState.pos="";
@@ -871,7 +877,8 @@ async function openSelectionLookup(text,rect){
   $("#selectionLookupWord").textContent=normalized;
   $("#selectionLookupPronunciation").hidden=true;
   $("#selectionLookupPronunciation").textContent="";
-  $("#selectionLookupResult").textContent="翻譯中…";
+  $("#selectionLookupResult").lang=language;
+  $("#selectionLookupResult").textContent=language==="zh-CN"?"翻译中…":"翻譯中…";
   $("#selectionLookupResult").className="selection-translate-result is-loading";
   $("#selectionLookupSource").textContent="正在查詢中文解釋";
   $("#selectionAddVocab").disabled=true;
@@ -879,7 +886,7 @@ async function openSelectionLookup(text,rect){
   positionSelectionLookup(rect);
   const timeoutId=setTimeout(()=>controller.abort(),8000);
   try{
-    const result=await translateSelectionText(normalized,controller.signal);
+    const result=await translateSelectionText(normalized,language,controller.signal);
     if(requestId!==selectionLookupState.requestId||menu.hidden) return;
     selectionLookupState.meaning=result.meaning;
     selectionLookupState.kk=result.kk;
@@ -893,9 +900,9 @@ async function openSelectionLookup(text,rect){
     $("#selectionLookupSource").textContent=`來源：${result.source}｜查看不會自動收藏`;
     $("#selectionAddVocab").disabled=false;
     positionSelectionLookup(rect);
-  }catch(error){
-    if(error?.name==="AbortError"||requestId!==selectionLookupState.requestId) return;
-    $("#selectionLookupResult").textContent="暫時無法取得翻譯";
+  }catch{
+    if(requestId!==selectionLookupState.requestId) return;
+    $("#selectionLookupResult").textContent=language==="zh-CN"?"暂时无法获取翻译":"暫時無法取得翻譯";
     $("#selectionLookupResult").className="selection-translate-result is-error";
     $("#selectionLookupSource").textContent="請確認網路後重新選取；題目作答不受影響";
     positionSelectionLookup(rect);
@@ -4469,6 +4476,13 @@ $("#addSelectedVocab").onclick=addSelectedVocab;
 $("#closeSelectionLookup").onclick=()=>closeSelectionLookup({clearSelection:true});
 $("#selectionLookupOnly").onclick=()=>closeSelectionLookup({clearSelection:true});
 $("#selectionAddVocab").onclick=saveSelectionLookupVocab;
+const selectionLookupLanguage=$("#selectionLookupLanguage");
+selectionLookupLanguage.value=load(KEYS.translationLanguage,"zh-TW")==="zh-CN"?"zh-CN":"zh-TW";
+selectionLookupLanguage.onchange=()=>{
+  clearTimeout(selectionLookupTimer);
+  save(KEYS.translationLanguage,selectionLookupLanguage.value);
+  openSelectionLookup(selectionLookupState.text,selectionLookupState.rect);
+};
 $("#questionArea").addEventListener("pointerup",event=>{
   scheduleSelectionLookup(event.pointerType==="touch"?550:0);
 });

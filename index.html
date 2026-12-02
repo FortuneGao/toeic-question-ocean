@@ -871,7 +871,12 @@
 <aside class="selection-translate-menu" id="selectionTranslateMenu" role="dialog" aria-labelledby="selectionLookupWord" hidden>
   <div class="selection-translate-head">
     <div>
-      <span class="selection-translate-kicker">英中快查</span>
+      <label class="selection-translate-kicker">英中快查
+        <select id="selectionLookupLanguage" aria-label="翻譯語言">
+          <option value="zh-TW" lang="zh-TW">繁體中文</option>
+          <option value="zh-CN" lang="zh-CN">简体中文</option>
+        </select>
+      </label>
       <strong id="selectionLookupWord"></strong>
     </div>
     <button class="icon-btn" id="closeSelectionLookup" type="button" aria-label="關閉翻譯選單" title="關閉">×</button>

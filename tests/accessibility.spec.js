@@ -216,14 +216,17 @@ test("Part 1 practice keeps image, displayed choices, and spoken order aligned",
 });
 
 test("desktop selection translates before optionally saving to the vocabulary book", async ({ page }) => {
+  const languages = [];
   await page.route("https://api.mymemory.translated.net/**", async (route) => {
+    const language = new URL(route.request().url()).searchParams.get("langpair");
+    languages.push(language);
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       headers: { "access-control-allow-origin": "*" },
       body: JSON.stringify({
         responseStatus: 200,
-        responseData: { translatedText: "設施監控協議" }
+        responseData: { translatedText: language === "en|zh-CN" ? "设施监控协议" : "設施監控協議" }
       })
     });
   });
@@ -236,19 +239,31 @@ test("desktop selection translates before optionally saving to the vocabulary bo
   await expect(page.locator("#selectionTranslateMenu")).toBeVisible();
   await expect(page.locator("#selectionLookupResult")).toHaveText("設施監控協議");
   await expect(page.locator("#selectionLookupSource")).toContainText("線上翻譯");
+  const language = page.getByRole("combobox", { name: "翻譯語言" });
+  await language.selectOption("zh-CN");
+  await expect(page.locator("#selectionLookupResult")).toHaveText("设施监控协议");
+  await language.selectOption("zh-TW");
+  await expect(page.locator("#selectionLookupResult")).toHaveText("設施監控協議");
+  await expect(page.locator("#selectionLookupSource")).toContainText("翻譯快取");
+  await language.selectOption("zh-CN");
+  await expect(page.locator("#selectionLookupResult")).toHaveText("设施监控协议");
+  expect(languages).toEqual(["en|zh-TW", "en|zh-CN"]);
   await page.locator("#selectionLookupOnly").click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("toeicOcean.vocab.v1") || "[]"))).toHaveLength(0);
 
   await selectPracticeText(page, "FACILITY MONITORING AGREEMENT");
+  await expect(language).toHaveValue("zh-CN");
   await expect(page.locator("#selectionAddVocab")).toBeEnabled();
   await page.locator("#selectionAddVocab").click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("toeicOcean.vocab.v1") || "[]")[0]);
   expect(saved).toMatchObject({
     word: "FACILITY MONITORING AGREEMENT",
-    meaning: "設施監控協議",
+    meaning: "设施监控协议",
     part: "7",
     sourceQuestionId: "P7-R104-Q1"
   });
+  await page.reload();
+  await expect(page.locator("#selectionLookupLanguage")).toHaveValue("zh-CN");
 });
 
 test("mobile and tablet long press open an in-viewport translation menu without saving", async ({ page }) => {
