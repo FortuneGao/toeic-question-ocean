@@ -1,5 +1,12 @@
 const { test, expect } = require("@playwright/test");
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const key = "toeicOcean.displayLanguage.v1";
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, "zh-TW");
+  });
+});
+
 const viewports = [
   { name: "phone-320", width: 320, height: 800 },
   { name: "phone-390", width: 390, height: 844 },

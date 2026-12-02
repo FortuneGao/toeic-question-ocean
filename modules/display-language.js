@@ -6,7 +6,7 @@ const displayLanguage = (() => {
   const containsChinese = /\p{Script=Han}/u;
   const originals = new WeakMap();
   const button = document.querySelector("#displayLanguageToggle");
-  let language = "zh-TW";
+  let language = "zh-CN";
 
   function update(node, attribute = "") {
     const owner = attribute ? node : node.parentElement;
@@ -77,10 +77,11 @@ const displayLanguage = (() => {
   }
 
   try {
-    if (localStorage.getItem(storageKey) === "zh-CN") setLanguage("zh-CN");
+    if (localStorage.getItem(storageKey) === "zh-TW") language = "zh-TW";
   } catch {
     // Language switching remains available when storage is blocked.
   }
+  setLanguage(language);
   button.addEventListener("click", () => {
     setLanguage(language === "zh-CN" ? "zh-TW" : "zh-CN");
     try {
