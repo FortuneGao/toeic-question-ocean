@@ -6,7 +6,7 @@
   <meta name="description" content="免 API 的 TOEIC 多益題海學習網站，內建 1,443 題、Part 1–7、兩段式模考，以及 Part 5–7 共 28 回全題詳解。" />
   <link rel="icon" href="data:," />
   <title>TOEIC Question Ocean｜多益題海練習</title>
-  <link rel="stylesheet" href="./styles.css?v=5.2.0" />
+  <link rel="stylesheet" href="./styles.css?v=5.2.1" />
 </head>
 <body>
 <a class="skip-link" href="#mainContent">跳到主要內容</a>
@@ -67,6 +67,7 @@
         </div>
         <div class="top-actions">
           <button class="btn" id="quick10">隨機 10 題</button>
+          <button class="language-toggle" id="displayLanguageToggle" type="button" lang="zh-CN" translate="no">简体中文</button>
           <button class="icon-btn" id="themeToggle" aria-label="切換深色模式">◐</button>
         </div>
       </div>
@@ -873,8 +874,8 @@
     <div>
       <label class="selection-translate-kicker">英中快查
         <select id="selectionLookupLanguage" aria-label="翻譯語言">
-          <option value="zh-TW" lang="zh-TW">繁體中文</option>
-          <option value="zh-CN" lang="zh-CN">简体中文</option>
+          <option value="zh-TW" lang="zh-TW" translate="no">繁體中文</option>
+          <option value="zh-CN" lang="zh-CN" translate="no">简体中文</option>
         </select>
       </label>
       <strong id="selectionLookupWord"></strong>
@@ -882,7 +883,7 @@
     <button class="icon-btn" id="closeSelectionLookup" type="button" aria-label="關閉翻譯選單" title="關閉">×</button>
   </div>
   <div class="selection-translate-pronunciation" id="selectionLookupPronunciation" hidden></div>
-  <div class="selection-translate-result" id="selectionLookupResult" aria-live="polite">翻譯中…</div>
+  <div class="selection-translate-result" id="selectionLookupResult" aria-live="polite" translate="no">翻譯中…</div>
   <div class="selection-translate-source" id="selectionLookupSource"></div>
   <div class="selection-translate-actions">
     <button class="btn primary" id="selectionAddVocab" type="button" disabled>加入個人單字本</button>
@@ -939,6 +940,8 @@
 <script src="./modules/mock-exam-builder.js"></script>
 <script src="./modules/five-day-sprint.js"></script>
 <script src="./modules/cloud-learning-sync.js?v=5.2.0"></script>
-<script src="./app.js?v=5.2.0" defer></script>
+<script src="./vendor/opencc-js/t2cn.js" defer></script>
+<script src="./modules/display-language.js" defer></script>
+<script src="./app.js?v=5.2.1" defer></script>
 </body>
 </html>

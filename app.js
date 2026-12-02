@@ -807,12 +807,12 @@ function decodeTranslationText(value){
 }
 async function translateSelectionText(text,language,signal){
   const singleWord=/^[A-Za-z][A-Za-z'-]*$/.test(text);
-  if(singleWord&&language==="zh-TW"){
+  if(singleWord){
     const normalized=normalizeAutoWord(text);
     const key=autoLexiconKey(normalized);
     const info=TOEIC_VOCAB_LEXICON[key];
     if(info?.zh){
-      return { meaning:info.zh, kk:info.kk||"", pos:info.pos||"", source:"題庫單字庫" };
+      return { meaning:language==="zh-CN"?displayLanguage.simplify(info.zh):info.zh, kk:info.kk||"", pos:info.pos||"", source:"題庫單字庫" };
     }
   }
   const cacheKey=language==="zh-TW"?text.toLowerCase():`${language}:${text.toLowerCase()}`;
@@ -2996,7 +2996,7 @@ function renderQuestion(){
       ${q.answerTranslation?`<div class="translation-block"><b>正確回應中文：</b>${safe(q.answerTranslation)}</div>`:""}
       <div style="margin-top:10px"><b>考點解析：</b>${safe(q.explanation)}</div>
       ${renderLiteracyFeedback(q,existing.selected)}
-      ${q.audioText?`<details class="listening-review"><summary>聽力複習：逐字稿與翻譯</summary><div class="review-grid"><div class="review-section"><b>ENGLISH TRANSCRIPT｜英文逐字稿</b><p>${safe(q.audioText)}</p></div>${(q.audioTranslation||q.translation)?`<div class="review-section"><b>TRADITIONAL CHINESE｜中文翻譯</b><p>${safe(q.audioTranslation||q.translation)}</p></div>`:""}${["1","2"].includes(q.part)?`<div><button class="btn" id="listenAnswerBtn">▶ 播放正確${q.part==="1"?"敘述":"回應"}</button></div>`:""}</div></details>`:""}
+      ${q.audioText?`<details class="listening-review"><summary>聽力複習：逐字稿與翻譯</summary><div class="review-grid"><div class="review-section"><b>ENGLISH TRANSCRIPT｜英文逐字稿</b><p>${safe(q.audioText)}</p></div>${(q.audioTranslation||q.translation)?`<div class="review-section"><b>CHINESE TRANSLATION｜中文翻譯</b><p>${safe(q.audioTranslation||q.translation)}</p></div>`:""}${["1","2"].includes(q.part)?`<div><button class="btn" id="listenAnswerBtn">▶ 播放正確${q.part==="1"?"敘述":"回應"}</button></div>`:""}</div></details>`:""}
     </div>`;
   }else if(answered && grouped && !groupComplete){
     const remaining=groupIndexes(q._groupKey).filter(i=>!state.answers[i]).length;
@@ -4477,7 +4477,12 @@ $("#closeSelectionLookup").onclick=()=>closeSelectionLookup({clearSelection:true
 $("#selectionLookupOnly").onclick=()=>closeSelectionLookup({clearSelection:true});
 $("#selectionAddVocab").onclick=saveSelectionLookupVocab;
 const selectionLookupLanguage=$("#selectionLookupLanguage");
-selectionLookupLanguage.value=load(KEYS.translationLanguage,"zh-TW")==="zh-CN"?"zh-CN":"zh-TW";
+function syncLookupLanguage(){
+  const preference=load(KEYS.translationLanguage,document.documentElement.lang);
+  selectionLookupLanguage.value=preference==="zh-CN"?"zh-CN":"zh-TW";
+}
+syncLookupLanguage();
+document.addEventListener("displaylanguagechange",syncLookupLanguage);
 selectionLookupLanguage.onchange=()=>{
   clearTimeout(selectionLookupTimer);
   save(KEYS.translationLanguage,selectionLookupLanguage.value);
@@ -4609,6 +4614,7 @@ document.addEventListener("keydown",e=>{
     closeSelectionLookup({clearSelection:true});
     closeMobileNav();
   }
+  if(e.target instanceof HTMLSelectElement) return;
   if(state.currentView==="vocabReviewView"){
     if(["1","2","3","4"].includes(e.key)) answerVocabQuestion(Number(e.key)-1);
     if(e.key==="Enter") nextVocabQuestion();

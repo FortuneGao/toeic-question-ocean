@@ -99,6 +99,10 @@
     .page-title small { color: var(--primary); font-weight: 900; }
     .page-title h1 { margin: 2px 0 0; font-size: 25px; line-height:1.2; }
     .top-actions { display: flex; align-items: center; gap: 10px; }
+    .language-toggle {
+      border:1px solid var(--line); border-radius:8px; padding:6px 8px; min-height:42px;
+      color:var(--text); background:var(--surface); font-size:13px; white-space:nowrap; cursor:pointer;
+    }
     .icon-btn, .btn {
       border: 1px solid var(--line); background: var(--surface); color: var(--text);
       border-radius: 8px; padding: 10px 14px; min-height:42px; font-weight: 850;
